@@ -14,6 +14,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var apiKey string
 // PaymentRequest defines the request body for the API
 type PaymentRequest struct {
 	PhoneNumber string `json:"from"`
@@ -29,16 +30,32 @@ type PaymentResponse struct {
 }
 
 func main() {
+
+	// Load API key
+	loadApiKey()
+
+	// Prompt user input and process payment
+	promptInput("Enter payment details")
+
+}
+
+func loadApiKey() string{
+
 	//  Load API key from .env
 	if err := godotenv.Load(); err != nil {
 		log.Fatal("Failed to load .env file:", err)
 	}
 
-	apiKey := os.Getenv("API_KEY")
+	apiKey = os.Getenv("API_KEY")
 	if apiKey == "" {
 		log.Fatal("API_KEY not set in .env")
 	}
 
+	return apiKey
+
+}
+
+func promptInput(_ string) string {
 	//  Prompt user input
 	reader := bufio.NewReader(os.Stdin)
 
@@ -66,6 +83,13 @@ func main() {
 		log.Fatal("Failed to encode JSON:", err)
 	}
 
+	// Send payment request
+	sendPaymentRequest(jsonData, apiKey)
+	
+	return ""
+}
+
+func sendPaymentRequest(jsonData []byte, apiKey string) PaymentResponse {
 	// Send payment request
 	url := "https://demo.campay.net/api/collect/"
 	req, err := http.NewRequest("POST", url, strings.NewReader(string(jsonData)))
@@ -110,6 +134,8 @@ func main() {
 	fmt.Printf("Status: %s\n", finalResp.Status)
 	fmt.Printf("Message: %s\n", finalResp.Message)
 	fmt.Println("----------------------------------------------------------")
+
+	return finalResp
 }
 
 // waitForTransaction polls the transaction status until it is SUCCESSFUL or has FAILED
